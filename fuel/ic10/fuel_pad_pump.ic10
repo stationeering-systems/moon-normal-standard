@@ -5,10 +5,12 @@ define Precision 0.000001
 define FuelConnector HASH("FuelConnector")
 define VolatilesConnector HASH("VolatilesConnector")
 define OxygenConnector HASH("OxygenConnector")
+define WaterConnector HASH("WaterConnector")
 
 # Structures
 define GasInput HASH("Landingpad_GasConnectorInwardPiece")
 define GasOutput HASH("Landingpad_GasConnectorOutwardPiece")
+define LiquidOutput HASH("Landingpad_LiquidConnectorOutwardPiece")
 
 # Inputs
 alias Demand d0
@@ -23,6 +25,7 @@ s FuelPipe On 1
 s FuelPipe Lock 1
 # Turn off pumps
 sb GasOutput On 0
+sb LiquidOutput On 0
 
 s db Setting 0 # 0 = Outward, 1 = Inward
 drain:
@@ -59,8 +62,17 @@ oxygen:
   sbn GasOutput VolatilesConnector On PumpOn
   l PumpOn Pad RatioOxygen
   floor PumpOn PumpOn
+water:
   sbn GasOutput OxygenConnector On PumpOn
+  l r15 Pad RatioWater
+  l r14 Pad RatioSteam
+  add r15 r15 r14
+  sap PumpOn r15 1 Precision
+  sbn LiquidOutput WaterConnector On PumpOn
+
   lb PumpOn GasOutput On Maximum
+  bgtz PumpOn drain
+  lb PumpOn LiquidOutput On Maximum
   bgtz PumpOn drain
 main:
   # Load the fuel demand

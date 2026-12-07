@@ -22,6 +22,8 @@ These systems aim to demonstrate sound systems design practices through the lens
   Trade infrastructure including contact tracking and traffic control.
 * **[Fuel (FUEL)](./fuel)**  
   Purchasing and production of fuel pipelines.
+* **[Hydroponics (FARM)](./farm)**  
+  Autonomous agricultural systems.
 
 ## Repository Organization
 

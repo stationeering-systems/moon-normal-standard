@@ -1,0 +1,57 @@
+# Configuration
+define CarbonDioxideRatio 0.156
+define MinRoomTemperature 293.15 # K
+define MidPipeTemperature 244.7 # K
+define MinPipeTemperature 240.5 # K
+define MinRoomPressure 97 # kPa
+define MaxRoomPressure 100 # kPa
+
+# Structures
+define GasSensor HASH("StructureGasSensor")
+
+# Inputs
+alias OutwardVent d0
+alias InwardVent d1
+alias ExhaustPump d2
+alias OxygenPump d3
+
+# Set pressure thresholds
+s InwardVent PressureExternal 0
+add r15 MaxRoomPressure 10
+s OutwardVent PressureExternal r15
+
+main:
+  yield
+  # Pressurize room
+  lb r15 GasSensor Pressure Average
+  lb r14 GasSensor RatioCarbonDioxide Average
+  l r13 OutwardVent TemperatureOutput
+  sgt r12 r13 MinRoomTemperature # Has Supply
+  slt r11 r15 MaxRoomPressure # Has Capacity
+  slt r10 r14 CarbonDioxideRatio # Has Capacity
+  mul r11 r11 r10
+  slt r10 r15 MinRoomPressure # Low Capacity
+  select r11 r10 1 r11 # Always on if low cap
+  mul r12 r12 r11 # Always off if no supply
+  s OutwardVent On r12
+
+  # Depressurize room
+  l r13 InwardVent TotalMolesOutput
+  seqz r12 r12 # Off when adding gas
+  select r12 r13 0 r12 # Off when occupied
+  sgt r11 r15 MinRoomPressure # Has Capacity
+  mul r12 r12 r11
+  slt r11 r14 CarbonDioxideRatio # Ready to extract
+  mul r12 r12 r11
+  s InwardVent On r12
+
+  # Gas cooled
+  l r12 InwardVent TemperatureOutput
+  sgtz r11 r13 # Gas in vent pipe
+  slt r10 r12 MidPipeTemperature # Release O2
+  slt r9 r12 MinPipeTemperature # Release Cooled Mix
+  select r10 r9 0 r10
+  s OxygenPump On r10
+  mul r11 r11 r9
+  s ExhaustPump On r11
+  j main

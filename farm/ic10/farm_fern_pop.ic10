@@ -1,0 +1,112 @@
+define GU 8000 # liters
+define Hour 3600 # seconds
+define WaterVolume 55.6 # mol/L
+define MutationLimit 1.25 # max plant scale
+
+# Configuration
+define MaxCrop 48 # plants
+define WaterPrecision 0.001 # L
+
+# Crop: Fern
+define InhaledCarbonDioxide 17.3 # mol/hr
+define WaterUsage 0.432          # mol/hr
+define GrowTime 2401             # seconds
+
+# Labels
+define OxygenPipe HASH("OxygenPipe")
+
+# Structures
+define LiquidVolumeRegulator HASH("StructureLiquidPressureRegulator")
+define PipeAnalyzer HASH("StructurePipeAnalysizer")
+define GasSensor HASH("StructureGasSensor")
+define TrayData HASH("StructureHydroponicsTrayData")
+
+
+# Inputs
+alias Rate d0      # Target O2 rate
+alias Index d1     # Plot Index
+alias Size d2      # Size of the room
+
+# Variables
+alias IndexSetting r0
+alias RateSetting r1
+alias SizeSetting r2
+alias BreathSetting r3
+alias DrinkSetting r4
+alias GrowTimeSetting r5
+
+# Scales
+div GrowTimeSetting GrowTime Hour
+mul BreathSetting InhaledCarbonDioxide MutationLimit
+mul BreathSetting BreathSetting GrowTimeSetting
+mul DrinkSetting WaterUsage MutationLimit
+mul DrinkSetting DrinkSetting GrowTimeSetting
+add DrinkSetting DrinkSetting 1 # 1 mol minimum for max efficiency
+
+# Water Allocation
+div r15 DrinkSetting WaterVolume
+add r15 r15 WaterPrecision
+sb LiquidVolumeRegulator Setting r15
+
+sb PipeAnalyzer On 1
+sb PipeAnalyzer Lock 1
+main:
+  yield
+  l RateSetting Rate Setting
+  move IndexSetting 0
+  brdns Index 2
+  l IndexSetting Index Setting
+  move SizeSetting 50
+  brdns Size 2
+  l SizeSetting Size Setting
+
+  # Calculate the target number of plants,
+  # compared to available supply
+  lbn r15 PipeAnalyzer OxygenPipe TotalMoles Sum
+  mul RateSetting RateSetting 2
+  sub RateSetting RateSetting r15
+  max RateSetting RateSetting 0
+  div r15 RateSetting InhaledCarbonDioxide
+  ceil r15 r15
+
+  # Compare with CO2 amount
+  lb r14 GasSensor RatioCarbonDioxide Average
+  lb r13 GasSensor Pressure Average
+  lb r12 GasSensor Temperature Average
+  sub r14 r14 0.01 # Requires minimum 1%
+  max r14 r14 0
+  mul r14 r14 r13
+  div r14 r14 r12
+  select r14 r12 r14 0
+  mul r14 r14 SizeSetting
+  mul r14 r14 GU
+  div r14 r14 rgas
+  div r14 r14 BreathSetting
+  min r15 r15 r14
+
+  div r15 r15 MaxCrop
+  sub r15 r15 IndexSetting
+  clamp r15 r15 0 1
+  mul r15 r15 MaxCrop
+
+  # Check water supply
+  lb r14 TrayData TotalMoles Average
+  lb r13 TrayData RatioWater Average
+  mul r14 r14 r13
+  sge r14 r14 DrinkSetting
+  mul r15 r15 r14
+
+  # Check for contaminants
+  lb r14 GasSensor RatioPollutant Maximum
+  select r15 r14 0 r15
+  lb r14 GasSensor RatioMethane Maximum
+  select r15 r14 0 r15
+  lb r14 GasSensor RatioSilanol Maximum
+  select r15 r14 0 r15
+  lb r14 GasSensor RatioHydrochloricAcid Maximum
+  select r15 r14 0 r15
+  lb r14 GasSensor RatioHydrazine Maximum
+  select r15 r14 0 r15
+
+  s db Setting r15
+  j main

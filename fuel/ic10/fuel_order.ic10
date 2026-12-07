@@ -1,39 +1,40 @@
 define MethaneRatio 0.68
 define OxygenRatio 0.32
-define PollutantContentMin 0.033815
-define PollutantContentMax 0.1179968
+define PollutantContentMax 0.103082
 define Period 7200 # ticks (=1 hour)
 
+# Plant Stats
+define InhaledCarbonDioxide 17.3
+define WaterUsage 2.15
+
 # Labels
-define FuelPipe HASH("FuelPipe")
 define VolatilesPipe HASH("VolatilesPipe")
 define MethanePipe HASH("MethanePipe")
 define OxygenPipe HASH("OxygenPipe")
+define CarbonDioxidePipe HASH("CarbonDioxidePipe")
+define WaterPipe HASH("WaterPipe")
 
 # Structures
 define PipeAnalyzer HASH("StructurePipeAnalysizer")
+define LiquidPipeAnalyzer HASH("StructureLiquidPipeAnalyzer")
 
 alias EMA d0
 alias VolatilesOrder d1
 alias OxygenOrder d2
 alias PollutantOrder d3
+alias WaterOrder d4
 
 sb PipeAnalyzer On 1
 sb PipeAnalyzer Lock 1
+sb LiquidPipeAnalyzer On 1
+sb LiquidPipeAnalyzer Lock 1
 
-# Initialize amounts to purchase
-s VolatilesOrder Setting 0
-s OxygenOrder Setting 0
-s PollutantOrder Setting 0
 main:
   yield
 
   # Volatiles to purchase
   l r15 EMA Setting
   mul r15 r15 100 # Convert to moles
-  # Subtract available fuel
-  lbn r14 PipeAnalyzer FuelPipe TotalMoles Sum
-  sub r15 r15 r14
   # Subtract processed methane
   mul r15 r15 MethaneRatio
   lbn r14 PipeAnalyzer MethanePipe TotalMoles Sum
@@ -58,6 +59,7 @@ main:
   div r15 r15 100 # Convert to units
   ceil r15 r15
   max r15 r15 0 # Amount to buy
+  brdns VolatilesOrder 2
   s VolatilesOrder Setting r15
 
   # Oxygen to purchase
@@ -70,25 +72,35 @@ main:
   div r15 r15 100 # Convert to units
   ceil r15 r15
   max r15 r15 0 # Amount to buy
+  brdns OxygenOrder 2
   s OxygenOrder Setting r15
 
   # Pollutant to purchase
   lbn r15 PipeAnalyzer VolatilesPipe TotalMoles Sum
   lbn r14 PipeAnalyzer VolatilesPipe RatioPollutant Sum
-  sub r12 PollutantContentMin r14
-  sub r11 1 r13
-  div r13 r12 r11
+  sub r13 PollutantContentMax r14
+  sub r12 1 PollutantContentMax
+  div r13 r13 r12
   mul r13 r13 r15
   div r13 r13 100 # Convert to units
-  ceil r13 r13
-  # Ensure amount doesn't exceed content limit
-  mul r12 r15 r14
-  mul r11 r13 100
-  add r12 r12 r11
-  add r11 r15 r11
-  div r12 r12 r11
-  sgt r12 r12 PollutantContentMax
-  sub r13 r13 r12
+  floor r13 r13
   max r13 r13 0 # Amount to buy
+  brdns PollutantOrder 2
   s PollutantOrder Setting r13
+
+  # Water to purchase
+  lbn r15 PipeAnalyzer VolatilesPipe TotalMoles Sum
+  lbn r14 PipeAnalyzer VolatilesPipe RatioCarbonDioxide Average
+  lbn r13 PipeAnalyzer CarbonDioxidePipe TotalMoles Sum
+  lbn r12 LiquidPipeAnalyzer WaterPipe TotalMoles Sum
+  mul r11 r15 r14
+  add r11 r11 r13
+  div r11 r11 InhaledCarbonDioxide
+  mul r11 r11 WaterUsage
+  sub r11 r11 r12
+  div r11 r11 55.6 # Convert to Liters
+  ceil r11 r11
+  max r11 r11 0 # Amount to buy
+  brdns WaterOrder 2
+  s WaterOrder Setting r11
   j main

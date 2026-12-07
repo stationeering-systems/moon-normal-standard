@@ -19,7 +19,7 @@ Removes excess contaminants from the feedstock mixture through condensation.
 ## CONFIGURATION PARAMETERS
 | Variable             | Description                                       | Setting     |
 |----------------------|---------------------------------------------------|-------------|
-| `DrainTemperature`   | Temperature threshold to flush the drain pipe - K | `295`       |
+| `DrainTemperature`   | Temperature threshold to flush the drain pipe - K | `303`       |
 | `TargetTemperature ` | Target bubble temperature - K                     | `342`       |
 | `DewOffset`          | Dew pressure offset - kPa                         | `-1579.775` |
 | `DewFactor`          | Dew pressure multiplier - kPa/K                   | `17.425`    |

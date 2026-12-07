@@ -21,14 +21,16 @@ Regulates the flow of gas into and out of the landing pad.
 | `FuelConnector`      | (label)     | `"FuelConnector"`      |
 | `VolatilesConnector` | (label)     | `"VolatilesConnector"` |
 | `OxygenConnector`    | (label)     | `"OxygenConnector"`    |
+| `WaterConnector`     | (label)     | `"WaterConnector"`     |
 
-## SUPPORTED GAS TYPES
+## SUPPORTED ATMOSPHERIC TYPES
 | Pump      | Mixture (@ 100%)                           |
 |-----------|--------------------------------------------|
 | Fuel      | Methane, Oxygen, Pollutant                 |
 | Volatiles | Methane, Carbon Dioxide, Hydrochloric Acid |
 | Volatiles | Pollutant                                  |
 | Oxygen    | Oxygen                                     |
+| Water     | Water                                      |
 
 Note: Pad must be empty before loading additional gas types
 

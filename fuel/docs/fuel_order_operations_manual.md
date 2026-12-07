@@ -15,17 +15,19 @@ Compares EMA demand with current inventory to determine the purchase amounts of 
 * **d3:** Pollutant (Logic Memory)
 
 ## CONFIGURATION PARAMETERS
-| Variable              | Description                                        | Setting           |
-|-----------------------|----------------------------------------------------|-------------------|
-| `MethaneRatio`        | Ratio of mixture from methane storage              | `0.68`            |
-| `OxygenRatio`         | Ratio of mixture from oxygen storage               | `0.32`            |
-| `PollutantContentMin` | Minimum pollutant content of the feedstock mixture | ` 0.033815`       |
-| `PollutantContentMax` | Maximum pollutant content of the feedstock mixture | `0.1179968`       |
-| `Period`              | Replenishment period (ticks)                       | `7200`            |
-| `FuelPipe`            | (label)                                            | `"FuelPipe"`      |
-| `VolatilesPipe`       | (label)                                            | `"VolatilesPipe"` |
-| `MethanePipe`         | (label)                                            | `"MethanePipe"`   |
-| `OxygenPipe`          | (label)                                            | `"OxygenPipe"`    |
+| Variable               | Description                                        | Setting               |
+|------------------------|----------------------------------------------------|-----------------------|
+| `MethaneRatio`         | Ratio of mixture from methane storage              | `0.68`                |
+| `OxygenRatio`          | Ratio of mixture from oxygen storage               | `0.32`                |
+| `PollutantContentMax`  | Maximum pollutant content of the feedstock mixture | `0.103082`            |
+| `Period`               | Replenishment period (ticks)                       | `7200`                |
+| `InhaledCarbonDioxide` | Nominal conversion CO2 rate per plant-hour         | `17.3`                |
+| `WaterUsage`           | Estimated water allotment per plant-hour           | `2.15`                |
+| `VolatilesPipe`        | (label)                                            | `"VolatilesPipe"`     |
+| `MethanePipe`          | (label)                                            | `"MethanePipe"`       |
+| `OxygenPipe`           | (label)                                            | `"OxygenPipe"`        |
+| `CarbonDioxidePipe`    | (label)                                            | `"CarbonDioxidePipe"` |
+| `WaterPipe`            | (label)                                            | `"WaterPipe"`         |
 
 ## PURCHASE FORMULAS
 Each formula derives the net purchase quantity for a commodity from the current demand signal and inventory state.  Results are converted into trader request units (1 unit = 100 moles), rounded up, and floored at zero.
@@ -35,7 +37,6 @@ Derives the dirty volatiles needed to meet one target supply horizon of fuel dem
 
 ```
 target_moles = EMA * 100
-target_moles = target_moles - FuelPipe_moles
 target_moles = (target_moles * MethaneRatio - MethanePipe_moles) / MethaneRatio
 target_moles = target_moles - (VolatilesPipe_moles * (1 - VolatilesPipe_ratioPollutant))
 target_moles = target_moles * (1 + 4 * VolatilesPipe_volume / Period * (1 / VolatilesPipe_volume + 0.01))
@@ -43,14 +44,13 @@ result = ceil(target_moles / 100), min 0
 ```
 
 **Inventory sources:**  
-* `FuelPipe_moles`: total moles of finished fuel
 * `MethanePipe_moles`: total moles of processed methane (includes pollutant blend)
 * `VolatilesPipe_moles`: total moles of unprocessed volatiles in storage
 * `VolatilesPipe_ratioPollutant`: current pollutant fraction in the unprocessed tank, used to recover the methane-equivalent volume
 * `VolatilesPipe_volume`: total volatiles pipe volume
 
 ### OXYGEN
-Derives the oxygen needed to meet fuel demand oxygen fraction. **Note:** formula will be revised when CO2 conversion is online.
+Derives the oxygen needed to meet fuel demand oxygen fraction.
 
 ```
 target_moles = (EMA * 100 * OxygenRatio) - OxygenPipe_moles
@@ -65,15 +65,26 @@ Derives the pollutant needed to bring the unprocessed volatiles tank to the targ
 The target blend ratio is expressed as an internal mixture fraction rather than the nominal 3% external ratio.  Adding pollutant changes the total mixture volume, so the target must account for pollutant's own contribution to that volume, while still providing a usable mixture:
 
 ```
-ratio_gap = PollutantContentMin - VolatilesPipe_ratioPollutant
-target_moles = (ratio_gap / (1 - PollutantContentMin)) * VolatilesPipe_moles
-result = ceil(target_moles / 100)
-result_ratio = (VolatilesPipe_ratioPollutant * VolatilesPipe_moles + result * 100) / (VolatilesPipe_moles + result * 100)
-if result_ratio > PollutantContentMax:
-  result--
-result = result, min 0
+ratio_gap = PollutantContentMax - VolatimesPipe_ratioPollutant
+target_moles = (ratio_gap / (1 - PollutantContentMax)) * VolatilesPipe_moles
+result = floor(target_moles / 100), min 0
 ```
 
 **Inventory sources:**  
 * `VolatilesPipe_moles`: total moles of unprocessed volatiles in storage
 * `VolatilesPipe_ratioPollutant`: current pollutant fraction of the unprocessed tank
+
+### Water
+Derives the amount of water needed to convert the current carbon dioxide supply into oxygen.  Water is sold by the liter (55.6 mol/L).
+
+```
+target_moles = VolatilesPipe_ratioCarbonDioxide * VolatilesPipe_moles + CarbonDioxidePipe_moles
+target_moles = target_moles / InhaledCarbonDioxide * WaterUsage - WaterPipe_moles
+target_liters = ceil(target_moles / 55.6), min 0
+```
+
+**Inventory sources:**
+* `VolatilesPipe_moles`: total moles of unprocessed volatiles in storage
+* `VolatilesPipe_ratioCarbonDioxide`: current carbon dioxide fraction in the unprocessed tank
+* `CarbonDioxidePipe_moles`: total moles of carbon dioxide in storage
+* `WaterPipe_moles`: total moles of water in storage

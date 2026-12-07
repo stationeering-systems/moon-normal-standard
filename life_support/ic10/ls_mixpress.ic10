@@ -89,7 +89,7 @@ body:
 outward:
   blt CurrentPressure MinPressure vent
   ble CurrentPressure TargetPressure body
-  bap CurrentPressure TargetPressure Precision vent
+  bap CurrentPressure TargetPressure Precision body
   move GasType LocalExhaust
 
 vent:

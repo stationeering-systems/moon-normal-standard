@@ -60,27 +60,28 @@ This checklist must be completed before full system integration.  It ensures tha
 3. [Gas Trader] Purchase oxygen, ensure gas is routed to the correct pipe
 4. [Gas Trader] Purchase dirty volatiles, ensure gas is routed to the correct pipe
 5. [Gas Trader] Purchase pollutant, ensure gas is routed to the correct pipe
-6. Turn on the Filtration
+6. [Gas Trader] Purchase water, ensure water is routed to the correct pipe
+7. Turn on the Filtration
    1. Ensure the quench pump turns on
    2. Remove both filters
    3. Ensure the quench pump turns off
    4. Replace filters
-7. Turn on the Quench and Distill Controllers, ensure pipe analyzers are on and locked
-8. Turn on volatiles pipe analyzer, ensure that the pressure regulator turns on
-9. The quench might stall as the system starts up.  Refer to [system recovery steps](./fuel_quench_operations_manual.md#known-issues).
-10. Monitor throughput, ensure:
+8. Turn on the Quench and Distill Controllers, ensure pipe analyzers are on and locked
+9. Turn on volatiles pipe analyzer, ensure that the pressure regulator turns on
+10. The quench might stall as the system starts up.  Refer to [system recovery steps](./fuel_quench_operations_manual.md#known-issues).
+11. Monitor throughput, ensure:
     1. No pollutant condensation in the dew pipe (hcl condensation ok)
     2. The bubble pipe processes gas faster than the dew pipe pressurizes
     3. The blend cooling pipe processes gas faster than the bubble pipe processes
-11. Turn on the gas mixer, ensure fuel pipe (and/or terminal contains): Minimum 65% methane, 32% oxygen, 0% liquid, 20-30 C
-12. [Fuel Buyer] Ensure the fuel pump direction is inward (1) when demand is greater than 0
-13. [Fuel Buyer] Change the fuel pump direction to outward (0)
+12. Turn on the gas mixer, ensure fuel pipe (and/or terminal contains): Minimum 65% methane, 32% oxygen, 0% liquid, 20-30 C
+13. [Fuel Buyer] Ensure the fuel pump direction is inward (1) when demand is greater than 0
+14. [Fuel Buyer] Change the fuel pump direction to outward (0)
     1. Ensure gas is routed to the fuel pipe
     2. Ensure the landing pad is empty
     3. Change the fuel pump direction to inward (1)
-14. [Fuel Buyer] Ensure that no more gas is added once the requested amount is available
-15. [Fuel Buyer] Sell fuel
-16. Ensure that mixing is inactive when,
+15. [Fuel Buyer] Ensure that no more gas is added once the requested amount is available
+16. [Fuel Buyer] Sell fuel
+17. Ensure that mixing is inactive when,
     1. Either input pipe is empty
     2. The filtration mode is active
     3. Any of the oxygen connectors are on

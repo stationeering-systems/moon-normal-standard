@@ -17,6 +17,8 @@ This directory contains operational documentation for key infrastructure used in
 ### Probes
 
 - **[ARU Probe System Operations Manual](./aru_probe_operations_manual.md)**
+- **[Farm Environment Probe System Operations Manual](./farm_environ_probe_operations_manual.md)
+- **[Farm Logistics Probe System Operations Manual](./farm_logistics_probe_operations_manual.md)
 - **[Grid Probe System Operations Manual](./grid_probe_operations_manual.md)**
 - **[Habitat Probe System Operations Manual](./habitat_probe_operations_manual.md)**
 - **[Trade Probe System Operations Manual](./trade_probe_operations_manual.md)**
