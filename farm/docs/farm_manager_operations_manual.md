@@ -18,11 +18,11 @@ Maintains and tracks the cultivation cycle of the crop.
 * **d3:** Digital Chute FlipFlop Splitter
 
 ## CROP LIFECYCLE STAGES
-| Stage         | State   | Behavior                                         |
-|---------------|---------|--------------------------------------------------|
-| CollectSeeds  | STANDBY | Wait for distro reset                            |
-| CollectSeeds  | ACTIVE  | Collect seeds from each plant                    |
-| HarvestPlants | STANDBY | Wait for harvest signal (or population increase) |
-| HarvestPlants | ACTIVE  | Clear all plant trays; collect yield             |
-| PlantCrop     | STANDBY | Wait for seeds/plants in export bins             |
-| PlantCrop     | ACTIVE  | Plant seeds up to population target              |
+| Stage         | State   | Behavior                                                |
+|---------------|---------|---------------------------------------------------------|
+| CollectSeeds  | STANDBY | Wait for distro reset                                   |
+| CollectSeeds  | ACTIVE  | Collect seeds from each plant                           |
+| HarvestPlants | STANDBY | Wait for harvest signal (or target population increase) |
+| HarvestPlants | ACTIVE  | Clear all plant trays; collect yield                    |
+| PlantCrop     | STANDBY | Wait for seeds/plants in export bins                    |
+| PlantCrop     | ACTIVE  | Plant seeds up to population target                     |
