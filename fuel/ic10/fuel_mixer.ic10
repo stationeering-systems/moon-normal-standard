@@ -1,15 +1,15 @@
+define OxygenRatio 0.32
+
 # Structures
 define LogicReader HASH("StructureLogicReader")
+define Filtration HASH("StructureFiltration")
 
 # Labels
 define OxygenConnector HASH("OxygenConnector")
 
-# Configuration
-define OxygenRatio 0.32
-
 alias Limit d0
 alias GasMixer d1
-alias Filtration d2
+alias Filt d2
 alias OxygenPipe d3
 alias FuelPipe d4
 
@@ -20,7 +20,7 @@ s FuelPipe Lock 1
 main:
   yield
   l r15 OxygenPipe Temperature
-  l r14 Filtration TemperatureOutput2 # Methane Pipe
+  l r14 Filt TemperatureOutput2 # Methane Pipe
   sub r13 1 OxygenRatio
   mul r14 r14 r13
   mul r15 r15 OxygenRatio
@@ -32,9 +32,15 @@ main:
   l r15 Limit Setting
   l r14 FuelPipe TotalMoles
   l r13 OxygenPipe TotalMoles
-  l r12 Filtration TotalMolesOutput2 # Methane Pipe
-  l r11 Filtration Mode
+  l r12 Filt TotalMolesOutput2 # Methane Pipe
+  lb r11 Filtration Mode Maximum
   lbn r10 LogicReader OxygenConnector Setting Maximum
+
+  # Check for contamination
+  l r9 OxygenPipe RatioOxygen
+  floor r9 r9
+  mul r13 r13 r9
+
   slt r15 r14 r15
   select r15 r13 r15 0
   select r15 r12 r15 0

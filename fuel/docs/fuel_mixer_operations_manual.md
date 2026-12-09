@@ -5,9 +5,10 @@ Mixes gas from methane and oxygen lines to produce fuel.
 
 ## FUNCTIONAL OVERVIEW
 * Creates fuel up to a specified molar limit
-* Only activates when neither input lines are receiving gas
-  * Monitors Filtration.Mode (methane)
-  * Monitors On state of terminals' oxygen connector (via logic reader)
+* Only activates when:
+  * Gas is present in both mixture inputs
+  * Gas is not added to either mixture input
+  * No contamination present on the oxygen line
 
 ## HARDWARE INTERFACE
 * **d0:** Limit (logic memory)

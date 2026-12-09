@@ -1,0 +1,125 @@
+# Modes
+define ModeCollectSeeds 0
+define ModeHarvestPlants 1
+define ModePlantCrop 2
+
+# Crop Properties
+define RowStations   18 # No. Stations/Row
+define StationExport  0 # Station index of the export bin
+define StationImport  17 # Station index of the inlet chute
+
+# Structures
+define ChuteExportBin HASH("StructureChuteExportBin")
+
+# Inputs
+alias Larre d0
+alias Sizer d1
+alias Harvester d2
+alias Splitter d3
+
+# Variables
+alias Rows r0
+alias Status r1
+alias Station r2
+alias CurMode r3
+alias CurActive r4
+alias CurStation r5
+
+main:
+  l r15 Larre Idle
+  beqz r15 main
+  # Load State
+  l Status db Setting
+  l Station Larre Setting
+  lb Rows ChuteExportBin PrefabHash Count
+  srl CurMode Status 1
+  mod CurActive Status 2
+  sub CurStation Station 1
+  mod CurStation CurStation RowStations
+  # Perform Operation
+  beqal CurMode ModeCollectSeeds collect
+  beqal CurMode ModeHarvestPlants harvest
+  bgeal CurMode ModePlantCrop plant
+  # Increment Status and Station
+  add r15 Station 1
+  mul r14 Rows RowStations
+  add r14 r14 1
+  mod r15 r15 r14
+  s Larre Setting r15
+  sle r15 r15 1
+  add r15 r15 Status
+  s db Setting r15
+  j main
+
+collect:
+  bgtz CurActive collect1
+  l r15 Splitter Mode
+  bgtz r15 main # Wait for reset
+  j ra
+collect1:
+  beq CurStation StationExport ra
+  beq CurStation StationImport release
+  ls r15 Larre 255 Health
+  beqz r15 ra # Skip empty and dead
+  ls r15 Larre 255 Seeding
+  bltz r15 main # Seed not ready
+  beqz r15 ra # Seed already collected
+  s Larre Activate 1
+  j main
+
+harvest:
+  bgtz CurActive harvest1
+  l r15 Harvester Setting
+  bgtz r15 ra
+  get r15 Harvester 0 # Current Population
+  l r14 Sizer Setting # Target Population
+  bge r15 r14 main
+  j ra
+harvest1:
+  put Harvester 0 0 # Reset population
+  beq CurStation StationExport ra
+  beq CurStation StationImport release
+  j acquire
+
+plant:
+  bgtz CurActive plant1
+  l r15 Splitter Setting # Total Stacks
+  beqz r15 main # Wait for something to plant
+  sub r14 CurMode ModePlantCrop
+  mul r14 r14 Rows
+  sub r15 r15 r14
+  clamp r15 r15 0 Rows
+  lbs r14 ChuteExportBin 0 Occupied Sum # Delivered Stacks
+  blt r14 r15 main # Wait for delivery
+  bgtz r14 ra # Collect seeds
+  s db Setting 0 # No more seeds
+  j main
+plant1:
+  beq CurStation StationExport acquire
+  beq CurStation StationImport release
+  ls r15 Larre 255 Occupied
+  bgtz r15 ra # Seed already planted
+  ls r15 Larre 0 Occupied
+  beqz r15 ra # No more seeds to plant
+  get r15 Harvester 0 # Current population
+  l r14 Sizer Setting # Target population
+  bge r15 r14 ra # Population target met
+  s Larre Activate 1
+  add r15 r15 1
+  put Harvester 0 r15
+  yield
+  j main
+
+acquire:
+  ls r15 Larre 255 Occupied
+  beqz r15 ra
+  s Larre Activate 1
+  j main
+
+release:
+  ls r15 Larre 0 Occupied
+  beqz r15 ra
+  ls r15 Larre 255 Occupied
+  seqz r15 r15
+  s Larre Activate r15
+  j main

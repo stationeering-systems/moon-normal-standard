@@ -1,0 +1,64 @@
+# Config
+define Confidence 1.65 # 95%
+define Variance 0.02
+define Threshold 0.5
+
+# Labels
+define OxygenPipe HASH("OxygenPipe")
+define CarbonDioxidePipe HASH("CarbonDioxidePipe")
+
+# Structures
+define PipeAnalyzer HASH("StructurePipeAnalysizer")
+define TrayData HASH("StructureHydroponicsTrayData")
+
+# Inputs
+alias Rate d0 # Target O2 Rate
+
+alias Flag r0
+move Flag 0
+
+sb PipeAnalyzer On 1
+sb PipeAnalyzer Lock 1
+main:
+  s db Setting Flag
+  move Flag 0
+  yield
+
+  # Flag Condition 1: there is not enough supply to meet demand
+  l r15 Rate Setting
+  mul r15 r15 2
+  lbn r14 PipeAnalyzer OxygenPipe TotalMoles Sum
+  lbn r13 PipeAnalyzer CarbonDioxidePipe TotalMoles Sum
+  add r12 r14 r13
+  slt Flag r12 r15
+  bnez Flag main
+
+  # Flag Condition 2: overprovisioned stock
+  sgt Flag r14 r12
+  bnez Flag main
+
+  get r15 db 0 # Population Size
+  seqz Flag r15
+  bnez Flag main
+
+  lbs r14 TrayData 0 Efficiency Sum
+  lbs r13 TrayData 0 Occupied Sum # Sample size
+  lb r12 TrayData PrefabHash Count
+
+  # Calculate the margin of error
+  max r15 r15 r13
+  sub r14 r14 r13
+  add r14 r14 r12
+  div r14 r14 r13
+  mul r12 Variance Confidence
+  sqrt r11 r13
+  div r12 r12 r11
+  sub r11 r15 r13
+  sub r10 r15 1
+  div r11 r11 r10
+  sqrt r11 r11
+  select r11 r10 r11 0
+  mul r12 r12 r11
+  sub r12 r14 r12
+  slt Flag r12 Threshold
+  j main

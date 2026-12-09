@@ -1,4 +1,4 @@
-define DrainTemperature 295 # K
+define DrainTemperature 303 # K
 define TargetTemperature 342 # K
 define DewOffset -1579.775 # kPa
 define DewFactor 17.425 # kPa/K

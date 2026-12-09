@@ -1,0 +1,122 @@
+define ModePlantCrop 2
+define Passes 3
+
+# Structures
+define ChuteExportBin HASH("StructureChuteExportBin")
+define ChuteImportBin HASH("StructureChuteBin")
+
+# Items
+define DecayedFood HASH("DecayedFood")
+
+# Inputs
+alias PlantHash d0
+alias SeedHash d1
+alias Crop d2
+alias VM d3
+alias Stacker d4
+alias Splitter d5
+
+# Variables
+alias Rows r0
+alias Status r1
+alias CurMode r2
+alias CurActive r3
+alias Dispose r4
+alias Item r5
+
+s Splitter SettingOutput 0
+s Stacker Mode 1 # Logic Mode
+main:
+  yield
+  lb Rows ChuteExportBin PrefabHash Count
+  l Status Crop Setting
+  srl CurMode Status 1
+  mod CurActive Status 2
+
+  l Dispose Splitter Mode
+  jal vend # Empty vending machine
+  s VM RequestHash Item
+  ls r15 Stacker 1 Occupied
+  bgtz r15 main
+  bgtzal Dispose dispose # Empty stacker when disposing
+  beqz Status reset
+  blt CurMode ModePlantCrop main
+
+  # Distribute plants/seeds
+  yield
+  l r15 Stacker ExportCount
+  sub r14 CurMode ModePlantCrop
+  mul r14 r14 Rows
+  sub r15 r15 r14
+  bge r15 Rows main # Max stacks distributed
+  # Release one full stack
+  ls r15 Stacker 2 Quantity
+  l r14 Stacker Setting
+  l r13 Stacker Output
+  breqz r15 2
+  bgt r13 -1 main # Stacker busy
+  s Stacker Output 1
+  bge r15 r14 main
+  # Release one partial stack if no full stack
+  l r15 Stacker ImportCount
+  l r14 VM ExportCount
+  ls r13 Stacker 0 Occupied
+  ls r12 Stacker 2 Occupied
+  s Stacker Activate r13
+  blt r15 r14 main
+  s Stacker Activate r12
+  bgtz r13 main
+  bgtz r12 main
+  # Finish early if no more stacks
+  l r15 Stacker ExportCount
+  s Splitter Setting r15
+  beqz r15 main
+  l r14 Splitter Quantity
+  blt r14 r15 main
+  s Splitter Mode 1
+  s Splitter Quantity 0
+  j main
+
+vend:
+  # Check for ingress
+  lbs r15 ChuteImportBin 0 Occupied Maximum
+  ls r14 VM 0 Occupied
+  select r15 r15 r14 1
+  sb ChuteImportBin Open r15
+  # Set Vending Machine Item
+  l Item VM RequestHash
+  bnez Item ra
+  ls r15 VM 1 Occupied
+  bgtz r15 ra
+  l r15 SeedHash Setting
+  select Item Dispose DecayedFood r15
+  blt CurMode ModePlantCrop ra
+  l Item PlantHash Setting
+  j ra
+
+dispose:
+  ls r15 Stacker 2 Occupied
+  beqz r15 ra
+  s Stacker Activate 1
+  j main
+
+reset:
+  ls r15 Splitter 0 Occupied
+  bgtz r15 main
+  l r15 Splitter Mode
+  l r14 Splitter Setting
+  l r13 Splitter Quantity
+  mul r15 r15 r14
+  add r15 r15 r13
+  l r14 Stacker ExportCount
+  blt r15 r14 main
+  l r15 Stacker ImportCount
+  l r14 VM ExportCount
+  blt r15 r14 main
+  s VM ClearMemory 1
+  s Stacker ClearMemory 1
+  mul r15 Rows Passes
+  s Splitter Setting r15
+  s Splitter Mode 0
+  s Splitter Quantity 0
+  j main
